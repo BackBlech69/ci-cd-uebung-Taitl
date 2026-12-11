@@ -15,6 +15,12 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
   <dependencies>
+    <!-- UE04: intentionally vulnerable (Log4Shell, CVE-2021-44228). Do not use in production. -->
+    <dependency>
+      <groupId>org.apache.logging.log4j</groupId>
+      <artifactId>log4j-core</artifactId>
+      <version>2.14.1</version>
+    </dependency>
     <!-- JUnit 5 API -->
     <dependency>
       <groupId>org.junit.jupiter</groupId>

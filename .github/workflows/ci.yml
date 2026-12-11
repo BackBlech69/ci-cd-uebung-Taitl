@@ -116,7 +116,7 @@ jobs:
   # Docker Image Build and Artifact
   # -----------------------------------------
   docker:
-    name: Docker Build and Artifact
+    name: Docker Build, Security Scan and Artifact
     runs-on: ubuntu-latest
     needs: [build-and-test, sonarcloud]
 
@@ -151,6 +151,44 @@ jobs:
 
       - name: Smoke test container
         run: docker run --rm local/app:${{ steps.vars.outputs.sha }}
+
+      # -----------------------------------------
+      # Security scans (report only, see PDF for gate experiments)
+      # -----------------------------------------
+      - name: Trivy image scan (JSON report)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: local/app:${{ steps.vars.outputs.sha }}
+          format: json
+          output: trivy-image-report.json
+          exit-code: '0'
+          # same Trivy version as the local scans (action default is older)
+          version: v0.77.0
+
+      - name: Upload Trivy report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: trivy-report-${{ steps.vars.outputs.sha }}
+          path: trivy-image-report.json
+          if-no-files-found: error
+
+      - name: Grype image scan (JSON report)
+        uses: anchore/scan-action@v7.4.3
+        with:
+          image: local/app:${{ steps.vars.outputs.sha }}
+          output-format: json
+          output-file: grype-image-report.json
+          severity-cutoff: high
+          fail-build: false
+
+      - name: Upload Grype report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: grype-report-${{ steps.vars.outputs.sha }}
+          path: grype-image-report.json
+          if-no-files-found: error
 
       - name: Save image as tar
         run: docker save local/app:${{ steps.vars.outputs.sha }} -o image-${{ steps.vars.outputs.sha }}.tar
